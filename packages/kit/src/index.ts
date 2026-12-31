@@ -2,6 +2,7 @@ export { AddToCart, type AddToCartProps } from "./components/AddToCart.tsx";
 export { BranchPicker } from "./components/BranchPicker.tsx";
 export { CartDrawer, type CartDrawerProps } from "./components/CartDrawer.tsx";
 export { CheckoutButton, type CheckoutButtonProps } from "./components/CheckoutButton.tsx";
+export { FulfillmentPicker } from "./components/FulfillmentPicker.tsx";
 export { DEFAULT_IMAGE_WIDTHS, Image, type ImageProps } from "./components/Image.tsx";
 export { Item, type ItemProps } from "./components/Item.tsx";
 export { Menu, type MenuProps } from "./components/Menu.tsx";
@@ -14,6 +15,7 @@ export {
   QUOTE_DEBOUNCE_MS,
   type Query,
   type UseCart,
+  type UseFulfillment,
   useBranch,
   useBranchId,
   useBranches,
@@ -21,6 +23,7 @@ export {
   useCartState,
   useCheckout,
   useContent,
+  useFulfillment,
   useItem,
   useMenu,
   useShop,

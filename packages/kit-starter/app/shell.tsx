@@ -1,7 +1,6 @@
-import { CartDrawer, CheckoutButton, PoweredBy, useCartState } from "@nomli/kit";
+import { CartDrawer, CheckoutButton, FulfillmentPicker, PoweredBy } from "@nomli/kit";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
-import { checkoutFulfillment } from "./checkout";
 import { en } from "./strings";
 
 const links = [
@@ -13,7 +12,6 @@ const links = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const [cartOpen, setCartOpen] = useState(false);
-  const cart = useCartState();
   return (
     <>
       <header>
@@ -27,7 +25,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <button type="button" onClick={() => setCartOpen(true)}>
           {en.cartOpen}
         </button>
-        <CheckoutButton fulfillment={checkoutFulfillment(cart)} />
+        <FulfillmentPicker />
+        <CheckoutButton />
       </header>
       <main>{children}</main>
       <footer>

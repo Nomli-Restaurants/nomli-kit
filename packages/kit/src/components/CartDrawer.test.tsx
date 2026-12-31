@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { fireEvent } from "@testing-library/react";
-import { useState } from "react";
+import { StrictMode, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { memoryStorage } from "../store.ts";
 import {
   BRANCH_A,
@@ -16,6 +17,7 @@ import {
   waitFor,
 } from "../test-helpers.tsx";
 import { CartDrawer } from "./CartDrawer.tsx";
+import { Dialog } from "./Dialog.tsx";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -65,7 +67,7 @@ describe("CartDrawer", () => {
   test("a closed drawer renders nothing", () => {
     install({});
     const { container } = renderIn(<CartDrawer open={false} />, { storage: stored([line]) });
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
   });
 
   test("an empty cart says so", () => {
@@ -121,8 +123,7 @@ describe("CartDrawer", () => {
   test("the drawer is a modal dialog labelled by its heading", () => {
     install({});
     const { container } = renderIn(<CartDrawer open />);
-    const dialog = one(container, '[role="dialog"]');
-    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    const dialog = one(container, "dialog");
     const id = dialog.getAttribute("aria-labelledby") ?? "x";
     expect(container.querySelector(`#${CSS.escape(id)}`)?.textContent).toBe("Your cart");
   });
@@ -144,20 +145,127 @@ describe("CartDrawer", () => {
     const trigger = one(container, "[data-t]");
     trigger.focus();
     fireEvent.click(trigger);
-    const dialog = one(container, '[role="dialog"]');
+    const dialog = one(container, "dialog");
     expect(document.activeElement).toBe(dialog);
     fireEvent.click(one(container, '[data-nomli-part="close"]'));
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
     expect(document.activeElement).toBe(trigger);
   });
 
-  test("Escape calls onClose", () => {
+  test("the drawer opens as a modal, so the page behind it is inert", () => {
+    install({});
+    const real = HTMLDialogElement.prototype.showModal;
+    const opened: string[] = [];
+    HTMLDialogElement.prototype.showModal = function () {
+      opened.push(this.dataset["nomliPart"] ?? "");
+      real.call(this);
+    };
+    try {
+      renderIn(<CartDrawer open />);
+    } finally {
+      HTMLDialogElement.prototype.showModal = real;
+    }
+    expect(opened).toEqual(["cart-drawer"]);
+  });
+
+  test("Escape calls onClose once and leaves closing to the site", () => {
     install({});
     let closed = 0;
     const { container } = renderIn(<CartDrawer open onClose={() => closed++} />);
-    fireEvent.keyDown(one(container, '[role="dialog"]'), { key: "Escape" });
-    fireEvent.keyDown(one(container, '[role="dialog"]'), { key: "a" });
+    const cancel = new Event("cancel", { cancelable: true });
+    fireEvent(one(container, "dialog"), cancel);
     expect(closed).toBe(1);
+    expect(cancel.defaultPrevented).toBe(true);
+  });
+
+  test("a press on the backdrop closes the drawer and one inside it does not", () => {
+    install({});
+    let closed = 0;
+    const { container } = renderIn(<CartDrawer open onClose={() => closed++} />);
+    const dialog = one(container, "dialog");
+    dialog.getBoundingClientRect = () => new DOMRect(100, 0, 200, 400);
+    const drag = (from: Element, to: Element, fromX: number, toX: number) => {
+      fireEvent.mouseDown(from, { clientX: fromX, clientY: 20 });
+      fireEvent.click(to, { clientX: toX, clientY: 20 });
+    };
+    const heading = one(container, "h2");
+    drag(dialog, dialog, 150, 150);
+    drag(heading, heading, 50, 50);
+    expect(closed).toBe(0);
+    drag(dialog, dialog, 50, 50);
+    expect(closed).toBe(1);
+  });
+
+  test("a drag that starts in the drawer and ends on the backdrop keeps it open", () => {
+    install({});
+    let closed = 0;
+    const { container } = renderIn(<CartDrawer open onClose={() => closed++} />);
+    const dialog = one(container, "dialog");
+    dialog.getBoundingClientRect = () => new DOMRect(100, 0, 200, 400);
+    fireEvent.mouseDown(one(container, "h2"), { clientX: 150, clientY: 20 });
+    fireEvent.click(dialog, { clientX: 50, clientY: 20 });
+    expect(closed).toBe(0);
+  });
+
+  test("the trigger gets focus back under StrictMode, where the page behind is inert", () => {
+    install({});
+    function Harness() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type="button" data-t onClick={() => setOpen(true)}>
+            open
+          </button>
+          <CartDrawer open={open} onClose={() => setOpen(false)} />
+        </>
+      );
+    }
+    const { container } = renderIn(
+      <StrictMode>
+        <Harness />
+      </StrictMode>,
+    );
+    const trigger = one(container, "[data-t]");
+    const focus = trigger.focus.bind(trigger);
+    trigger.focus = () => {
+      if (!container.querySelector("dialog[open]")) focus();
+    };
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(one(container, '[data-nomli-part="close"]'));
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  test("a drawer the browser closes by itself opens again while the site keeps it open", () => {
+    install({});
+    const { container } = renderIn(<CartDrawer open />);
+    const dialog = one(container, "dialog") as HTMLDialogElement;
+    dialog.close();
+    expect(dialog.open).toBe(true);
+  });
+
+  test("the dialogs bring a plain look that any class on the site beats", () => {
+    const html = renderToString(
+      <Dialog part="cart-drawer" labelledBy="title" onClose={undefined}>
+        a
+      </Dialog>,
+    );
+    const css = /data-href="nomli-dialog"[^>]*>([^<]*)</.exec(html)?.[1] ?? "";
+    const selectors = css.match(/[^{}]+(?=\{)/g) ?? [];
+    for (const part of ["modifier-choice", "cart-drawer"]) {
+      expect(selectors.some((s) => s.includes(`[data-nomli-part="${part}"]`))).toBe(true);
+    }
+    for (const s of selectors) expect(s.replace(/:where\([^)]*\)/g, "")).toMatch(/^[a-z ]+$/);
+  });
+
+  test("removing a line keeps focus in the drawer", async () => {
+    install({ lines: [quotedLine] });
+    const { container } = renderIn(<CartDrawer open />, { storage: stored([line]) });
+    const remove = one(container, '[data-nomli-part="remove"]');
+    remove.focus();
+    fireEvent.click(remove);
+    await waitFor(() => container.querySelector('[data-nomli-part="cart-empty"]'));
+    expect(document.activeElement).toBe(one(container, "dialog"));
   });
 
   test("a stale refusal is not applied to a different line", async () => {
@@ -191,13 +299,6 @@ describe("CartDrawer", () => {
     await sleep(30);
     const rows = container.querySelectorAll('[data-nomli-part="cart-line"]');
     expect(rows[0]?.textContent).not.toContain("Cee");
-  });
-
-  test("the fulfillment choice has a group name", () => {
-    install({});
-    const { container } = renderIn(<CartDrawer open />, { storage: stored([line]) });
-    const legend = container.querySelector('[data-nomli-part="fulfillment"] legend');
-    expect(legend?.textContent).toBe("Fulfillment");
   });
 
   test("rows are not named from a quote that does not match the cart", async () => {
@@ -277,8 +378,8 @@ describe("CartDrawer", () => {
 
   test("choosing delivery changes the stored fulfillment", async () => {
     install({ lines: [quotedLine] });
-    const { getByRole, storage } = renderIn(<CartDrawer open />, { storage: stored([line]) });
-    fireEvent.click(getByRole("radio", { name: /Delivery/ }));
+    const { queryByRole, storage } = renderIn(<CartDrawer open />, { storage: stored([line]) });
+    fireEvent.click(await waitFor(() => queryByRole("radio", { name: /Delivery/ })));
     expect(JSON.parse(storage.getItem(cartKey) as string).fulfillment).toBe("delivery");
   });
 

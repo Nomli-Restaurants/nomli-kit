@@ -1,7 +1,8 @@
-import { CartLineInput, type Fulfillment, mergeCartLines } from "@nomli/storefront-api";
+import { CartLineInput, Fulfillment, mergeCartLines } from "@nomli/storefront-api";
 import { createPersisted, type KitStorage, type Persisted } from "./store.ts";
 
-export type CartState = { lines: CartLineInput[]; fulfillment: Fulfillment };
+/** `fulfillment` is null until the visitor chooses. */
+export type CartState = { lines: CartLineInput[]; fulfillment: Fulfillment | null };
 export type CartStore = Persisted<CartState> & {
   add(line: CartLineInput): void;
   setQty(index: number, qty: number): void;
@@ -10,7 +11,7 @@ export type CartStore = Persisted<CartState> & {
   setFulfillment(f: Fulfillment): void;
 };
 
-const EMPTY: CartState = { lines: [], fulfillment: "pickup" };
+const EMPTY: CartState = { lines: [], fulfillment: null };
 
 const idsOnly = (l: CartLineInput): CartLineInput => ({
   itemId: l?.itemId,
@@ -26,7 +27,7 @@ function parse(raw: unknown): CartState {
         return ok.success ? [ok.data] : [];
       })
     : [];
-  return { lines, fulfillment: body.fulfillment === "delivery" ? "delivery" : "pickup" };
+  return { lines, fulfillment: Fulfillment.safeParse(body.fulfillment).data ?? null };
 }
 
 export function createCartStore(tenant: string, storage: KitStorage): CartStore {

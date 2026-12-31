@@ -178,7 +178,7 @@ describe("useCart", () => {
     act(() => result.current.add({ ...line, price: 1 } as never));
     await waitFor(() => result.current.quote.data);
     const body = api.calls.find((c) => c.url.pathname.endsWith("/cart/quote"))?.body;
-    expect(body).toEqual({ branchId: BRANCH_A, fulfillment: "pickup", lines: [line] });
+    expect(body).toEqual({ branchId: BRANCH_A, fulfillment: "delivery", lines: [line] });
   });
 
   test("an empty cart sends no quote request", async () => {

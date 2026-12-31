@@ -212,7 +212,9 @@ describe("kit deploy", () => {
     const root = site({ "index.html": "a" });
     symlinkSync(elsewhere, join(root, "linked"));
     const args = ["kit", "deploy", "--dir", "linked", "--api", api.url];
-    expect(await runCli(args, memoryIo(root, withToken).io)).toBe(1);
+    const { io, text } = memoryIo(root, withToken);
+    expect(await runCli(args, io)).toBe(1);
+    expect(text()).toContain("is not a folder");
     expect(api.seen).toHaveLength(0);
   });
 

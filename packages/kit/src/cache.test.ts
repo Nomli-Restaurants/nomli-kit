@@ -24,6 +24,29 @@ describe("read cache", () => {
     expect(up.hits()).toBe(2);
   });
 
+  test("reads made at the same time share one request", async () => {
+    const up = upstream({});
+    const cache = createReadCache(up.fn, () => 0);
+    const both = await Promise.all([
+      cache.fetch("https://x.test/a"),
+      cache.fetch("https://x.test/a"),
+    ]);
+    expect(await Promise.all(both.map((r) => r.json()))).toEqual([{ n: 1 }, { n: 1 }]);
+    await cache.fetch("https://x.test/a");
+    expect(up.hits()).toBe(2);
+  });
+
+  test("a read that fails is asked again next time", async () => {
+    let hits = 0;
+    const cache = createReadCache(async () => {
+      hits += 1;
+      if (hits === 1) throw new Error("offline");
+      return new Response("{}");
+    });
+    await expect(cache.fetch("https://x.test/a")).rejects.toThrow("offline");
+    expect((await cache.fetch("https://x.test/a")).ok).toBe(true);
+  });
+
   test("a response without max-age is not kept", async () => {
     const up = upstream({});
     const cache = createReadCache(up.fn, () => 0);

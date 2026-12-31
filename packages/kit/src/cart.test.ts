@@ -20,6 +20,14 @@ describe("cart store", () => {
     expect(createCartStore("beta", storage).get().lines).toHaveLength(0);
   });
 
+  test("a new cart holds no delivery or pickup choice until the visitor makes one", () => {
+    const cart = createCartStore("demo", memoryStorage());
+    cart.add({ itemId: ITEM_ID, qty: 1, modifierIds: [] });
+    expect(cart.get().fulfillment).toBeNull();
+    cart.setFulfillment("pickup");
+    expect(cart.get().fulfillment).toBe("pickup");
+  });
+
   test("identical lines stack", () => {
     const cart = createCartStore("demo", memoryStorage());
     cart.add({ itemId: ITEM_ID, qty: 1, modifierIds: [MOD_A] });

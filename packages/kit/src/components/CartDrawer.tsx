@@ -1,10 +1,11 @@
-import type { CartLineInput, CartQuote, Fulfillment } from "@nomli/storefront-api";
-import { type ReactNode, type RefObject, useId } from "react";
+import type { CartLineInput, CartQuote } from "@nomli/storefront-api";
+import { type ReactNode, useId } from "react";
 import { useCart } from "../hooks.ts";
 import { en } from "../strings/en.ts";
 import { CheckoutButton } from "./CheckoutButton.tsx";
+import { Dialog } from "./Dialog.tsx";
+import { FulfillmentPicker } from "./FulfillmentPicker.tsx";
 import { Price } from "./Price.tsx";
-import { useDialog } from "./use-dialog.ts";
 
 export type CartDrawerProps = {
   open: boolean;
@@ -44,23 +45,19 @@ function rowsOf(lines: CartLineInput[], quote: CartQuote | null): Row[] {
 
 function CartDrawerBody({ onClose, className, children }: Omit<CartDrawerProps, "open">) {
   const cart = useCart();
-  const name = useId();
   const headingId = useId();
-  const dialog = useDialog(onClose);
-  const { quote, lines, fulfillment } = cart;
+  const { quote, lines } = cart;
   const rows = rowsOf(lines, quote.data);
   const q = quote.data;
   const chargeNote = q ? chargeMessage[q.charges.status] : null;
 
   return (
-    <aside
-      {...dialog}
-      ref={dialog.ref as RefObject<HTMLElement>}
-      role="dialog"
-      aria-labelledby={headingId}
+    <Dialog
+      part="cart-drawer"
+      labelledBy={headingId}
+      onClose={onClose}
       className={className}
-      data-nomli-part="cart-drawer"
-      aria-busy={quote.loading}
+      busy={quote.loading}
     >
       <h2 id={headingId}>{en.cartTitle}</h2>
       <button type="button" data-nomli-part="close" onClick={onClose}>
@@ -70,20 +67,7 @@ function CartDrawerBody({ onClose, className, children }: Omit<CartDrawerProps, 
         <p data-nomli-part="cart-empty">{en.cartEmpty}</p>
       ) : (
         <>
-          <fieldset data-nomli-part="fulfillment">
-            <legend>{en.fulfillmentLegend}</legend>
-            {(["pickup", "delivery"] as Fulfillment[]).map((f) => (
-              <label key={f}>
-                <input
-                  type="radio"
-                  name={name}
-                  checked={fulfillment === f}
-                  onChange={() => cart.setFulfillment(f)}
-                />
-                {f === "pickup" ? en.pickup : en.delivery}
-              </label>
-            ))}
-          </fieldset>
+          <FulfillmentPicker />
           <ul>
             {rows.map((row) => (
               <li
@@ -165,10 +149,10 @@ function CartDrawerBody({ onClose, className, children }: Omit<CartDrawerProps, 
             </dl>
           ) : null}
           {children}
-          <CheckoutButton fulfillment={fulfillment} />
+          <CheckoutButton />
         </>
       )}
-    </aside>
+    </Dialog>
   );
 }
 

@@ -47,7 +47,7 @@ describe("AddToCart", () => {
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     expect(cartLines(storage)).toEqual([]);
     const dialog = await waitFor(() =>
-      container.querySelector('[data-nomli-part="confirm"]')?.closest('[role="dialog"]'),
+      container.querySelector('[data-nomli-part="confirm"]')?.closest("dialog"),
     );
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-nomli-part="confirm"]');
     expect(confirm?.disabled).toBe(true);
@@ -55,7 +55,7 @@ describe("AddToCart", () => {
     expect(confirm?.disabled).toBe(false);
     fireEvent.click(confirm as HTMLElement);
     expect(cartLines(storage)).toEqual([{ itemId: ITEM_ID, qty: 1, modifierIds: [MOD_A] }]);
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
   });
 
   test("cancelling the modifier choice adds nothing", async () => {
@@ -65,10 +65,10 @@ describe("AddToCart", () => {
     );
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     const dialog = await waitFor(() =>
-      container.querySelector('[data-nomli-part="confirm"]')?.closest('[role="dialog"]'),
+      container.querySelector('[data-nomli-part="confirm"]')?.closest("dialog"),
     );
     fireEvent.click(one(dialog, '[data-nomli-part="cancel"]'));
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
     expect(cartLines(storage)).toEqual([]);
   });
 
@@ -94,7 +94,7 @@ describe("AddToCart", () => {
     );
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     const dialog = await waitFor(() =>
-      container.querySelector('[data-nomli-part="confirm"]')?.closest('[role="dialog"]'),
+      container.querySelector('[data-nomli-part="confirm"]')?.closest("dialog"),
     );
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-nomli-part="confirm"]');
     expect(confirm?.disabled).toBe(false);
@@ -111,7 +111,7 @@ describe("AddToCart", () => {
     );
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     const dialog = await waitFor(() =>
-      container.querySelector('[data-nomli-part="confirm"]')?.closest('[role="dialog"]'),
+      container.querySelector('[data-nomli-part="confirm"]')?.closest("dialog"),
     );
     fireEvent.click(getByRole("radio", { name: /Large/ }));
     fireEvent.click(getByRole("radio", { name: /Large/ }));
@@ -123,8 +123,7 @@ describe("AddToCart", () => {
     install(fullItem({ hasModifiers: true, modifierGroups: [sizeGroup] }));
     const { container } = renderIn(<AddToCart item={summary({ hasModifiers: true }) as never} />);
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
-    const dialog = one(container, '[role="dialog"]');
-    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    const dialog = one(container, "dialog");
     const heading = container.querySelector(
       `#${CSS.escape(dialog.getAttribute("aria-labelledby") ?? "x")}`,
     );
@@ -137,10 +136,10 @@ describe("AddToCart", () => {
     const trigger = one(container, '[data-nomli-part="add-to-cart"]');
     trigger.focus();
     fireEvent.click(trigger);
-    const dialog = one(container, '[role="dialog"]');
+    const dialog = one(container, "dialog");
     expect(document.activeElement).toBe(dialog);
     fireEvent.click(await waitFor(() => container.querySelector('[data-nomli-part="cancel"]')));
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -150,9 +149,9 @@ describe("AddToCart", () => {
       <AddToCart item={summary({ hasModifiers: true }) as never} />,
     );
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
-    const dialog = one(container, '[role="dialog"]');
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    const dialog = one(container, "dialog");
+    fireEvent(dialog, new Event("cancel", { cancelable: true }));
+    expect(container.querySelectorAll("dialog").length).toBe(0);
     expect(cartLines(storage)).toEqual([]);
   });
 
@@ -164,7 +163,7 @@ describe("AddToCart", () => {
     const { container } = renderIn(<AddToCart item={summary({ hasModifiers: true }) as never} />);
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     fireEvent.click(one(container, '[data-nomli-part="cancel"]'));
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
   });
 
   test("a failed chooser can be cancelled", async () => {
@@ -176,7 +175,7 @@ describe("AddToCart", () => {
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     await waitFor(() => container.querySelector('[role="alert"]'));
     fireEvent.click(one(container, '[data-nomli-part="cancel"]'));
-    expect(container.querySelectorAll('[role="dialog"]').length).toBe(0);
+    expect(container.querySelectorAll("dialog").length).toBe(0);
   });
 
   test("two choosers never share a radio name", async () => {
@@ -239,7 +238,7 @@ describe("AddToCart", () => {
     );
     fireEvent.click(one(container, '[data-nomli-part="add-to-cart"]'));
     const dialog = await waitFor(() =>
-      container.querySelector('[data-nomli-part="confirm"]')?.closest('[role="dialog"]'),
+      container.querySelector('[data-nomli-part="confirm"]')?.closest("dialog"),
     );
     fireEvent.click(getByRole("radio", { name: /Large/ }));
     const confirm = dialog.querySelector<HTMLButtonElement>('[data-nomli-part="confirm"]');

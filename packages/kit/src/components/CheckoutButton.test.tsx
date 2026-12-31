@@ -58,6 +58,31 @@ describe("CheckoutButton", () => {
     expect((post?.body as { fulfillment: string }).fulfillment).toBe("delivery");
   });
 
+  test("the button works again when Back restores the page", async () => {
+    fakeApi({
+      branches: () => ({ body: { branches: [branch(BRANCH_A)] } }),
+      "checkout/handoff": () => ({ body: { url: "https://order.example.test/h?hv=1" } }),
+    }).install();
+    const assigned: string[] = [];
+    Object.defineProperty(window.location, "assign", {
+      configurable: true,
+      value: (u: string) => void assigned.push(u),
+    });
+    const { container } = renderIn(<CheckoutButton fulfillment="pickup" />, { storage: stored() });
+    const button = await waitFor(() => {
+      const b = container.querySelector<HTMLButtonElement>("button");
+      return b && !b.disabled ? b : null;
+    });
+    fireEvent.click(button);
+    await waitFor(() => assigned.length === 1);
+    const show = (persisted: boolean) =>
+      fireEvent(window, Object.assign(new Event("pageshow"), { persisted }));
+    show(false);
+    expect(button.disabled).toBe(true);
+    show(true);
+    expect(button.disabled).toBe(false);
+  });
+
   test("a failed handoff shows an alert and re-enables the button", async () => {
     fakeApi({
       branches: () => ({ body: { branches: [branch(BRANCH_A)] } }),

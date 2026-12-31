@@ -80,10 +80,6 @@ function useStored<T>(store: Persisted<T>): T {
   return useSyncExternalStore(store.subscribe, store.get, store.getServer);
 }
 
-export function useCartState() {
-  return useStored(useKit().cart);
-}
-
 export function useShop(): Query<Shop> {
   const { client, tenant } = useKit();
   return useQuery(`shop:${tenant}`, () => client.shop());
@@ -95,12 +91,52 @@ export function useBranches(): Query<BranchSummary[]> {
   return { ...q, data: q.data ? q.data.branches : null };
 }
 
+type Branches = Query<BranchSummary[]>;
+
+const pickBranch = (data: Branches["data"], stored: string | null) =>
+  !data || data.some((b) => b.id === stored) ? stored : (data[0]?.id ?? null);
+
 export function useBranchId(): string | null {
-  const { branch } = useKit();
-  const stored = useStored(branch);
-  const { data } = useBranches();
-  if (!data) return stored;
-  return data.some((b) => b.id === stored) ? stored : (data[0]?.id ?? null);
+  return pickBranch(useBranches().data, useStored(useKit().branch));
+}
+
+export type UseFulfillment = {
+  /** What the selected branch offers, empty until that is known. */
+  options: Fulfillment[];
+  value: Fulfillment;
+  set(f: Fulfillment): void;
+};
+
+/** One read of the cart, the branch and what it offers, so they never disagree. */
+export function useSelection() {
+  const kit = useKit();
+  const { lines, fulfillment: chosen } = useStored(kit.cart);
+  const stored = useStored(kit.branch);
+  const { data, error } = useBranches();
+  const branchId = pickBranch(data, stored);
+  const offered = data?.find((b) => b.id === branchId)?.fulfillment ?? [];
+  const options = (["delivery", "pickup"] as const).filter((f) => offered.includes(f));
+  const kept = chosen && (options.length === 0 || options.includes(chosen)) ? chosen : null;
+  return {
+    lines,
+    branchId,
+    options,
+    // Delivery before a choice: checkout asks for an address, so a wrong guess shows.
+    fulfillment: kept ?? options[0] ?? ("delivery" as const),
+    ready: options.length > 0 || (error !== null && chosen !== null),
+    loaded: data !== null && branchId !== null,
+    error,
+  };
+}
+
+export function useFulfillment(): UseFulfillment {
+  const { options, fulfillment } = useSelection();
+  return { options, value: fulfillment, set: useKit().cart.setFulfillment };
+}
+
+export function useCartState(): { lines: CartLineInput[]; fulfillment: Fulfillment } {
+  const { lines, fulfillment } = useSelection();
+  return { lines, fulfillment };
 }
 
 export function useBranch(): { branch: Branch | null; select(id: string): void } {
@@ -141,10 +177,9 @@ export type UseCart = {
 
 export function useCart(): UseCart {
   const { client, cart } = useKit();
-  const { lines, fulfillment } = useStored(cart);
-  const branchId = useBranchId();
+  const { lines, fulfillment, branchId, ready, error } = useSelection();
   const key =
-    branchId && lines.length > 0
+    ready && branchId && lines.length > 0
       ? `quote:${JSON.stringify({ branchId, fulfillment, lines })}`
       : null;
   const quote = useQuery(
@@ -155,7 +190,7 @@ export function useCart(): UseCart {
   return {
     lines,
     fulfillment,
-    quote,
+    quote: ready || lines.length === 0 ? quote : { ...quote, error },
     add: cart.add,
     setQty: cart.setQty,
     remove: cart.remove,

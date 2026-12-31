@@ -1,10 +1,10 @@
 import type { Item as ItemData, ItemSummary } from "@nomli/storefront-api";
-import { type ReactNode, type RefObject, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useItem } from "../hooks.ts";
 import { useKit } from "../provider.tsx";
 import { en } from "../strings/en.ts";
+import { Dialog } from "./Dialog.tsx";
 import { Price } from "./Price.tsx";
-import { useDialog } from "./use-dialog.ts";
 
 export type AddToCartProps = { item: ItemSummary | ItemData; className?: string };
 
@@ -29,23 +29,16 @@ function ModifierChoice(props: {
   const label = en.itemOptions.replace("{name}", props.name);
   const headingId = useId();
   const radioScope = useId();
-  const dialog = useDialog(props.onCancel);
   const cancel = (
     <button type="button" data-nomli-part="cancel" onClick={props.onCancel}>
       {en.cancel}
     </button>
   );
   const frame = (body: ReactNode) => (
-    <div
-      {...dialog}
-      ref={dialog.ref as RefObject<HTMLDivElement>}
-      role="dialog"
-      aria-labelledby={headingId}
-      data-nomli-part="modifier-choice"
-    >
+    <Dialog part="modifier-choice" labelledBy={headingId} onClose={props.onCancel}>
       <h2 id={headingId}>{label}</h2>
       {body}
-    </div>
+    </Dialog>
   );
   if (error)
     return frame(
