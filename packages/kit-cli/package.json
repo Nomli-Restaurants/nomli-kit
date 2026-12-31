@@ -1,0 +1,38 @@
+{
+  "name": "@nomli/kit-cli",
+  "version": "0.1.0",
+  "description": "Create, run and deploy Nomli Kit sites, and push Nomli themes.",
+  "license": "MIT",
+  "homepage": "https://nomli.co/developers/kit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nomli-Restaurants/nomli-kit.git",
+    "directory": "packages/kit-cli"
+  },
+  "type": "module",
+  "bin": {
+    "nomli": "dist/main.js"
+  },
+  "scripts": {
+    "build": "bun build src/main.ts --target node --packages external --outfile dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "bun test --timeout 240000 src/",
+    "template": "bun src/prepack.ts",
+    "prepublishOnly": "echo 'Publish the tarballs from scripts/pack-kit.ts' && exit 1"
+  },
+  "dependencies": {
+    "@nomli/deploy-spec": "workspace:*",
+    "zod": "^4.3.6"
+  },
+  "files": [
+    "dist",
+    "template"
+  ],
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

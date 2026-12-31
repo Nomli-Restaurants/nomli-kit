@@ -1,0 +1,5 @@
+{
+  "tenant": "your-slug",
+  "output": "build/client",
+  "notFound": "/404/index.html"
+}

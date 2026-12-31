@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+out/
+.react-router/
+packages/kit-cli/template/
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store

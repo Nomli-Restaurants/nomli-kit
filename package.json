@@ -1,0 +1,29 @@
+{
+  "name": "nomli-kit",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit && bun run --filter './packages/*' typecheck",
+    "test": "bun run --filter './packages/*' test && bun test scripts",
+    "build": "bun run --filter './packages/*' build:npm && bun run --filter @nomli/kit-cli build && bun run --filter @nomli/kit-cli template",
+    "pack-packages": "bun scripts/pack-kit.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.13",
+    "@types/bun": "1.4.0",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "zod": "4.3.6"
+  },
+  "engines": {
+    "bun": ">=1.4.0",
+    "node": ">=22.22.0"
+  },
+  "packageManager": "bun@1.4.0"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "@nomli/deploy-spec",
+  "version": "0.1.0",
+  "description": "Limits, path rules and manifest checks for Nomli site and theme uploads.",
+  "license": "MIT",
+  "homepage": "https://nomli.co/developers/kit",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nomli-Restaurants/nomli-kit.git",
+    "directory": "packages/deploy-spec"
+  },
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build:npm": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "test": "bun test --timeout 240000 src/",
+    "prepublishOnly": "echo 'Publish the tarballs from scripts/pack-kit.ts' && exit 1"
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
